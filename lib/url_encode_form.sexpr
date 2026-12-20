@@ -1,0 +1,10 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Form-urlencode a string (space becomes '+').
+; Input: str -> str
+(program [] ((%s str)) -> (str)
+  (%form (const bool true))
+  (%bs (call @encode_core %s %form))
+  ((%ok %out) (prim str_from_bytes %bs))
+  (results %out))

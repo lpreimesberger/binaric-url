@@ -1,0 +1,68 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Find a key in a query string (with or without leading '?'). First match wins.
+; Splits on '&', splits pair on first '=', form-decodes name and value.
+; Returns (bool found, str value). found=false if absent or matching pair malformed.
+(program [] ((%q str) (%key str)) -> (bool str)
+  (%k0 (const i64 0))
+  (%k1 (const i64 1))
+  (%k38 (const i64 38))   ; &
+  (%k61 (const i64 61))   ; =
+  (%k63 (const i64 63))   ; ?
+  (%empty (const str ""))
+  (%false (const bool false))
+  (%b (prim str_as_bytes %q))
+  (%n (prim bytes_len %b))
+  ; strip leading '?' if present
+  ((%h0 %c0) (prim bytes_at %b %k0))
+  (%has_q (prim lt %k0 %n))
+  (%is_q (prim eq %c0 %k63))
+  (%strip (prim and %has_q %is_q))
+  (%start (select %strip %k1 %k0))
+  ; loop: pos (start of current segment), found(bool), fval(str)
+  ((%pos %found %fval)
+    (theta ((%lpos i64 %start) (%lfound bool %false) (%lfval str %empty))
+      ; find next '&' from lpos; segment is [lpos, amp)
+      (%amp (call @find_byte %q %lpos %k38))
+      (%amp_ok (prim lt %k0 %amp))
+      (%b_len (prim bytes_len %b))
+      (%seg_end (select %amp_ok %amp %b_len))
+      (%seg_len (prim sub %seg_end %lpos))
+      (%seg_nonempty (prim lt %k0 %seg_len))
+      ; process segment if nonempty
+      (%not_found_yet (prim not %lfound))
+      (%do_seg (prim and %not_found_yet %seg_nonempty))
+      ; find first '=' within segment
+      (%eqpos (call @find_byte %q %lpos %k61))
+      (%eqa (prim lt %lpos %eqpos))
+      (%eqb (prim lt %eqpos %seg_end))
+      (%eq_in_seg (prim and %eqa %eqb))
+      ; name = [lpos, eqpos) if eq_in_seg else [lpos, seg_end); value = after '=' or ""
+      (%name_end (select %eq_in_seg %eqpos %seg_end))
+      (%name_len (prim sub %name_end %lpos))
+      (%eqpos1 (prim add %eqpos %k1))
+      (%val_start (select %eq_in_seg %eqpos1 %seg_end))
+      (%val_len (prim sub %seg_end %val_start))
+      ; slice raw name and raw value from the original query str (indices in q)
+      ((%nok %ra_name) (call @str_slice %q %lpos %name_len))
+      ((%vok %ra_val) (call @str_slice %q %val_start %val_len))
+      ; form-decode name and value
+      ((%nok2 %dname) (call @url_decode_form %ra_name))
+      ((%vok2 %dval) (call @url_decode_form %ra_val))
+      ; match: decoded name == key and both decodes ok
+      (%name_eq (prim str_eq %dname %key))
+      (%dec_ok (prim and %nok2 %vok2))
+      (%nm (prim and %do_seg %name_eq))
+      (%is_match (prim and %nm %dec_ok))
+      ; found update
+      (%newfound (prim or %lfound %is_match))
+      ; value: if match: dval if dec_ok else "" ; if already found keep lfval
+      (%cand_val (select %is_match %dval %lfval))
+      ; next pos: after amp, or end
+      (%nextpos (prim add %seg_end %k1))
+      (%next_lt (prim lt %nextpos %b_len))
+      (%not_found (prim not %newfound))
+      (%cont (prim and %next_lt %not_found))
+      (results %cont %nextpos %newfound %cand_val)))
+  (results %found %fval))

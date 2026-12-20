@@ -1,0 +1,42 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Find the ':' terminating a valid scheme at the start of s.
+; Returns (bool ok, i64 colon_pos). ok=false if no valid scheme.
+(program [] ((%s str)) -> (bool i64)
+  (%b (prim str_as_bytes %s))
+  (%n (prim bytes_len %b))
+  (%k0 (const i64 0))
+  (%k1 (const i64 1))
+  (%k58 (const i64 58))
+  ((%h0 %c0) (prim bytes_at %b %k0))
+  (%is_alpha (call @is_scheme_alpha %c0))
+  (%nonempty (prim lt %k0 %n))
+  (%first_ok (prim and %nonempty %is_alpha))
+  ; loop: at position li, check char; if scheme char, advance; else stop (return li)
+  ((%i)
+    (theta ((%li i64 %k1))
+      (%lt (prim lt %li %n))
+      (%idx (select %lt %li %k0))
+      ((%hit %byte) (prim bytes_at %b %idx))
+      (%bb (select %lt %byte %k58))
+      (%is_scheme (call @is_scheme_char %bb))
+      (%is_colon (prim eq %bb %k58))
+      (%not_colon (prim not %is_colon))
+      (%still_scheme (prim and %is_scheme %not_colon))
+      (%nexti (prim add %li %k1))
+      (%next_lt (prim lt %nexti %n))
+      (%cont (prim and %still_scheme %next_lt))
+      ; return li when stopping, nexti when continuing
+      (%oute (select %cont %nexti %li))
+      (results %cont %oute)))
+  ; Now i is stop index. Check char at i is ':'
+  (%at_ok (prim lt %i %n))
+  (%ci (select %at_ok %i %k0))
+  ((%hc %cc) (prim bytes_at %b %ci))
+  (%is_col (prim eq %cc %k58))
+  (%colon_ok (prim and %at_ok %is_col))
+  (%ge1 (prim lt %k0 %i))
+  (%colon_ge (prim and %colon_ok %ge1))
+  (%ok (prim and %first_ok %colon_ge))
+  (results %ok %i))

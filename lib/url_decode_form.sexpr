@@ -1,0 +1,13 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Decode form-urlencoded string ('+' becomes space).
+; Returns (bool ok, str decoded); ok=false on malformed escape or invalid UTF-8.
+(program [] ((%s str)) -> (bool str)
+  (%form (const bool true))
+  (%empty (const str ""))
+  ((%ok %raw) (call @decode_core %s %form))
+  ((%utfok %out) (prim str_from_bytes %raw))
+  (%final_ok (prim and %ok %utfok))
+  (%res (select %final_ok %out %empty))
+  (results %final_ok %res))

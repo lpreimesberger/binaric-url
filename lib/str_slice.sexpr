@@ -1,0 +1,9 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Slice str [start, start+count) -> (bool ok, str). count is length.
+(program [] ((%s str) (%start i64) (%count i64)) -> (bool str)
+  (%b (prim str_as_bytes %s))
+  ((%sok %sb) (prim bytes_slice %b %start %count))
+  ((%uok %out) (prim str_from_bytes %sb))
+  (results %sok %out))

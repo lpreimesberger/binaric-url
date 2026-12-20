@@ -1,0 +1,37 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Return the raw path component (between authority end and ?/#/end).
+; Returns (bool ok, str path); empty "" if omitted; false for invalid URL.
+(program [] ((%s str)) -> (bool str)
+  (%k0 (const i64 0))
+  (%k3 (const i64 3))
+  (%k63 (const i64 63))   ; ?
+  (%k35 (const i64 35))   ; #
+  (%empty (const str ""))
+  (%valid (call @url_validate %s))
+  (%result
+    (if %valid
+      (then
+        ((%sch_ok %colon) (call @find_scheme_colon %s))
+        (%auth_start (prim add %colon %k3))
+        (%auth_end (call @find_authority_end %s %auth_start))
+        ; path starts at auth_end; find first ? or # after auth_end
+        (%qpos (call @find_byte %s %auth_end %k63))
+        (%fpos (call @find_byte %s %auth_end %k35))
+        ; choose the earliest delimiter among qpos, fpos (each -1 if absent)
+        (%b (prim str_as_bytes %s))
+        (%n (prim bytes_len %b))
+        ; end = min(positive(qpos), positive(fpos), n)
+        (%q_ok (prim lt %k0 %qpos))
+        (%f_ok (prim lt %k0 %fpos))
+        (%q_or_n (select %q_ok %qpos %n))
+        (%f_or_n (select %f_ok %fpos %n))
+        (%qlf (prim lt %q_or_n %f_or_n))
+        (%end (select %qlf %q_or_n %f_or_n))
+        (%plen (prim sub %end %auth_end))
+        ((%pok %path) (call @str_slice %s %auth_end %plen))
+        (results %path))
+      (else
+        (results %empty))))
+  (results %valid %result))

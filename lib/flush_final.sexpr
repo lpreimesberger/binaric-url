@@ -1,0 +1,11 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Finish a chunked build: freeze final chunk, slice [0,used), concat onto acc.
+; Input: buf, used i64, acc bytes -> bytes
+(program [] ((%bin buf) (%used i64) (%acc bytes)) -> (bytes)
+  (%k0 (const i64 0))
+  (%frz (prim buf_freeze %bin))
+  ((%sok %slice) (prim bytes_slice %frz %k0 %used))
+  (%out (prim bytes_concat %acc %slice))
+  (results %out))

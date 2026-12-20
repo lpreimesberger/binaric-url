@@ -1,0 +1,9 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Test wrapper: url_decode -> returns the decoded str (results[0]).
+(program [] ((%s str)) -> (str)
+  (%empty (const str ""))
+  ((%ok %dec) (call @url_decode %s))
+  (%out (select %ok %dec %empty))
+  (results %out))

@@ -1,0 +1,25 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Parse the scheme, lowercased. Returns (bool ok, str scheme).
+; ok=false if the URL is invalid.
+(program [] ((%s str)) -> (bool str)
+  (%empty (const str ""))
+  (%k0 (const i64 0))
+  (%valid (call @url_validate %s))
+  (%result
+    (if %valid
+      (then
+        ((%fok %colon) (call @find_scheme_colon %s))
+        ((%sok %sb) (call @str_slice %s %k0 %colon))
+        (results %sb))
+      (else
+        (results %empty))))
+  (%lowered
+    (if %valid
+      (then
+        (%lw (call @ascii_lower %result))
+        (results %lw))
+      (else
+        (results %empty))))
+  (results %valid %lowered))

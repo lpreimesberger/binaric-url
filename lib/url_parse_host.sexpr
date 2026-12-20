@@ -1,0 +1,26 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Parse the host from a URL (strips userinfo@ and :port; preserves [::1];
+; lowercases ASCII). Returns (bool ok, str host).
+(program [] ((%s str)) -> (bool str)
+  (%k0 (const i64 0))
+  (%k3 (const i64 3))
+  (%empty (const str ""))
+  (%valid (call @url_validate %s))
+  (%result
+    (if %valid
+      (then
+        ((%sch_ok %colon) (call @find_scheme_colon %s))
+        (%auth_start (prim add %colon %k3))
+        (%auth_end (call @find_authority_end %s %auth_start))
+        (%auth_len (prim sub %auth_end %auth_start))
+        ((%aok %auth) (call @str_slice %s %auth_start %auth_len))
+        ((%paok %host_start %host_end %port_start %port_end) (call @parse_authority %auth))
+        (%host_len (prim sub %host_end %host_start))
+        ((%hok %host) (call @str_slice %auth %host_start %host_len))
+        (%lowered (call @ascii_lower %host))
+        (results %lowered))
+      (else
+        (results %empty))))
+  (results %valid %result))

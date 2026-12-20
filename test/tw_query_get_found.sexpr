@@ -1,0 +1,7 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Test wrapper: query_get -> returns found bool.
+(program [] ((%q str) (%k str)) -> (bool)
+  ((%found %v) (call @query_get %q %k))
+  (results %found))

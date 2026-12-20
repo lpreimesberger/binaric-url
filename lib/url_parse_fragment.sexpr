@@ -1,0 +1,31 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Return the raw fragment component without leading '#'. Empty "" if absent.
+; Returns (bool ok, str fragment).
+(program [] ((%s str)) -> (bool str)
+  (%k0 (const i64 0))
+  (%k1 (const i64 1))
+  (%k35 (const i64 35))   ; #
+  (%empty (const str ""))
+  (%valid (call @url_validate %s))
+  (%result
+    (if %valid
+      (then
+        (%fpos (call @find_byte %s %k0 %k35))
+        (%f_ok (prim lt %k0 %fpos))
+        (%out
+          (if %f_ok
+            (then
+              (%fstart (prim add %fpos %k1))
+              (%b (prim str_as_bytes %s))
+              (%n (prim bytes_len %b))
+              (%flen (prim sub %n %fstart))
+              ((%fok %f) (call @str_slice %s %fstart %flen))
+              (results %f))
+            (else
+              (results %empty))))
+        (results %out))
+      (else
+        (results %empty))))
+  (results %valid %result))

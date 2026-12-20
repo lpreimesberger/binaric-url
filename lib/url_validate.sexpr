@@ -1,0 +1,54 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Validate an absolute URL of the form scheme://[userinfo@]host[:port][path][?query][#fragment]
+; Returns bool.
+(program [] ((%s str)) -> (bool)
+  (%k0 (const i64 0))
+  (%k1 (const i64 1))
+  (%k2 (const i64 2))
+  (%k3 (const i64 3))
+  (%sep (const str "://"))
+  (%tru (const bool true))
+  ; 1. no control/whitespace bytes anywhere
+  (%bad_ctl (call @has_bad_ctl %s))
+  (%ctl_ok (prim not %bad_ctl))
+  ; 2. scheme colon
+  ((%sch_ok %colon) (call @find_scheme_colon %s))
+  ; 3. need "://" right after colon
+  ((%slok1 %sl) (call @str_slice %s %colon %k3))
+  (%is_sep (prim str_eq %sl %sep))
+  (%sch_sep (prim and %sch_ok %is_sep))
+  ; 4. authority start and end
+  (%auth_start0 (prim add %colon %k3))
+  (%auth_start (select %sch_sep %auth_start0 %k0))
+  (%auth_end (call @find_authority_end %s %auth_start))
+  (%auth_len (prim sub %auth_end %auth_start))
+  ; 5. slice out the authority
+  ((%aok %auth) (call @str_slice %s %auth_start %auth_len))
+  ; 6. parse the authority
+  ((%paok %host_start %host_end %port_start %port_end) (call @parse_authority %auth))
+  ; 7. host = auth[host_start .. host_end)
+  (%host_len (prim sub %host_end %host_start))
+  (%hstart_safe (select %paok %host_start %k0))
+  (%hlen_safe (select %paok %host_len %k0))
+  ((%hok %host) (call @str_slice %auth %hstart_safe %hlen_safe))
+  (%hvalid (call @host_valid %host))
+  (%host_ok (prim and %paok %hvalid))
+  ; 8. port: if port_start >= 0, validate; else ok
+  (%has_port (prim lt %k0 %port_start))
+  (%plen (prim sub %port_end %port_start))
+  (%psafe (select %has_port %port_start %k0))
+  (%plsafe (select %has_port %plen %k0))
+  ((%pok1 %port) (call @str_slice %auth %psafe %plsafe))
+  ((%pok2 %portval) (call @port_valid %port))
+  (%port_ok (select %has_port %pok2 %is_sep))
+  ; (when no port, port_ok = true; using %is_sep which we know is true when sch_sep.
+  ;  Better: explicit true literal.)
+  (%port_final (select %has_port %pok2 %tru))
+  ; 9. combine
+  (%c1 (prim and %ctl_ok %sch_sep))
+  (%c2 (prim and %c1 %paok))
+  (%c3 (prim and %c2 %host_ok))
+  (%all_ok (prim and %c3 %port_final))
+  (results %all_ok))

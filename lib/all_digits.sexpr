@@ -1,0 +1,28 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; True if str is non-empty and every byte is ASCII digit '0'-'9'.
+(program [] ((%s str)) -> (bool)
+  (%b (prim str_as_bytes %s))
+  (%n (prim bytes_len %b))
+  (%k0 (const i64 0))
+  (%k1 (const i64 1))
+  (%k47 (const i64 47))
+  (%k58 (const i64 58))
+  (%nonempty (prim lt %k0 %n))
+  ; loop: i, all_ok; continue while i<n and all_ok
+  ((%i %ok)
+    (theta ((%li i64 %k0) (%lok bool %nonempty))
+      (%lt (prim lt %li %n))
+      (%idx (select %lt %li %k0))
+      ((%hit %byte) (prim bytes_at %b %idx))
+      (%bb (select %lt %byte %k0))
+      (%da (prim lt %k47 %bb))
+      (%db (prim lt %bb %k58))
+      (%isd (prim and %da %db))
+      (%newok (prim and %lok %isd))
+      (%nexti (prim add %li %k1))
+      (%next_lt (prim lt %nexti %n))
+      (%cont (prim and %newok %next_lt))
+      (results %cont %nexti %newok)))
+  (results %ok))

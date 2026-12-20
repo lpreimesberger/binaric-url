@@ -1,0 +1,7 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Test wrapper: url_parse_port -> returns ok bool.
+(program [] ((%s str)) -> (bool)
+  ((%ok %port) (call @url_parse_port %s))
+  (results %ok))

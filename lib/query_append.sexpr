@@ -1,0 +1,21 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Append a form-encoded key=value pair to a query string.
+; If query is empty or "?", returns "<enc_k>=<enc_v>"; otherwise query + "&" + pair.
+(program [] ((%q str) (%key str) (%val str)) -> (str)
+  (%ek (call @url_encode_form %key))
+  (%ev (call @url_encode_form %val))
+  (%eq (const str "="))
+  (%amp (const str "&"))
+  (%qmark (const str "?"))
+  (%empty (const str ""))
+  (%p1 (prim str_concat %ek %eq))
+  (%pair (prim str_concat %p1 %ev))
+  (%is_empty (prim str_eq %q %empty))
+  (%is_qmark (prim str_eq %q %qmark))
+  (%is_bare (prim or %is_empty %is_qmark))
+  (%a1 (prim str_concat %q %amp))
+  (%appended (prim str_concat %a1 %pair))
+  (%res (select %is_bare %pair %appended))
+  (results %res))

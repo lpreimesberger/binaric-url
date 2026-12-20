@@ -1,0 +1,91 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Parse an authority substring s[0..len) into userinfo/host/port pieces.
+; Input: str authority (just the authority, no scheme/://), bytes
+; Output: (bool ok, i64 host_start, i64 host_end, i64 port_start, i64 port_end)
+;  - host_start..host_end is the host within the authority string
+;  - port_start..port_end is the port (port_start == -1 if absent)
+;  - ok=false if the authority has no host or invalid structure
+(program [] ((%auth str)) -> (bool i64 i64 i64 i64)
+  (%b (prim str_as_bytes %auth))
+  (%n (prim bytes_len %b))
+  (%k0 (const i64 0))
+  (%k1 (const i64 1))
+  (%k64 (const i64 64))   ; @
+  (%k58 (const i64 58))   ; :
+  (%k91 (const i64 91))   ; [
+  (%k93 (const i64 93))   ; ]
+  (%k-1 (const i64 -1))
+  ; find last '@': scan all occurrences, keep the last
+  ((%at_i %at)
+    (theta ((%li i64 %k0) (%lat i64 %k-1))
+      (%lt (prim lt %li %n))
+      (%idx (select %lt %li %k0))
+      ((%hit %byte) (prim bytes_at %b %idx))
+      (%bb (select %lt %byte %k0))
+      (%is_at (prim eq %bb %k64))
+      (%newat (select %is_at %li %lat))
+      (%nexti (prim add %li %k1))
+      (%cont (prim lt %nexti %n))
+      (results %cont %nexti %newat)))
+  ; host+port range starts after last '@'
+  (%hp_start (prim add %at %k1))
+  ; determine if host+port section starts with '['
+  (%hp_lt (prim lt %hp_start %n))
+  (%hps (select %hp_lt %hp_start %k0))
+  ((%hch %hc) (prim bytes_at %b %hps))
+  (%hc_lb (prim eq %hc %k91))
+  (%bracketed (prim and %hp_lt %hc_lb))
+  ; -- bracketed path: find ']' from hp_start; host is [, ] inclusive; port after ':' following ]
+  ; -- plain path: find last ':' in [hp_start, n); if found, that's port separator
+  ; ===== bracket: find first ']' after hp_start =====
+  (%close (call @find_byte %auth %hp_start %k93))
+  (%close_found (prim lt %k0 %close))
+  ; after close, expect end or ':' (port)
+  (%after_close (prim add %close %k1))
+  (%after_lt (prim lt %after_close %n))
+  ; character right after ] (if any) must be ':'
+  (%ac_idx (select %after_lt %after_close %k0))
+  ((%ach %acc) (prim bytes_at %b %ac_idx))
+  (%ac_is_colon (prim eq %acc %k58))
+  ; bracketed port: starts at after_close+1 if char is ':' else absent (-1)
+  (%has_bport (prim and %after_lt %ac_is_colon))
+  (%bport_start (prim add %after_close %k1))
+  ; ===== plain: find last ':' in [hp_start,n) =====
+  ((%lc_i %lcolon)
+    (theta ((%li i64 %hp_start) (%lc i64 %k-1))
+      (%lt (prim lt %li %n))
+      (%idx (select %lt %li %k0))
+      ((%hit %byte) (prim bytes_at %b %idx))
+      (%bb (select %lt %byte %k0))
+      (%is_col (prim eq %bb %k58))
+      (%newc (select %is_col %li %lc))
+      (%nexti (prim add %li %k1))
+      (%cont (prim lt %nexti %n))
+      (results %cont %nexti %newc)))
+  (%plain_has_port (prim lt %k-1 %lcolon))
+  ; ---- choose bracketed vs plain ----
+  (%host_start (select %bracketed %hp_start %hp_start))
+  (%host_end_brack (prim add %close %k1))
+  (%host_end_plain (select %plain_has_port %lcolon %n))
+  (%host_end (select %bracketed %host_end_brack %host_end_plain))
+  (%lcolon1 (prim add %lcolon %k1))
+  (%bport_sel (select %has_bport %bport_start %k-1))
+  (%pport_sel (select %plain_has_port %lcolon1 %k-1))
+  (%port_start (select %bracketed %bport_sel %pport_sel))
+  (%bport_end (select %has_bport %n %k-1))
+  (%pport_end (select %plain_has_port %n %k-1))
+  (%port_end (select %bracketed %bport_end %pport_end))
+  ; validity: bracketed requires close found and content non-empty (close>hp_start+1)
+  ;           and (no trailing junk: after_close is end or ':')
+  (%hp_start1 (prim add %hp_start %k1))
+  (%brack_content_ok (prim lt %hp_start1 %close))
+  (%not_after_lt (prim not %after_lt))
+  (%brack_tail_ok (prim or %not_after_lt %ac_is_colon))
+  ; bracketed host bounds: need close found; use 0 placeholder otherwise
+  (%brack_ct (prim and %brack_content_ok %brack_tail_ok))
+  (%brack_ok (prim and %close_found %brack_ct))
+  (%plain_ok (prim not %bracketed))
+  (%struct_ok (prim or %brack_ok %plain_ok))
+  (results %struct_ok %host_start %host_end %port_start %port_end))

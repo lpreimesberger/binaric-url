@@ -1,0 +1,33 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Find first occurrence of byte value `target` in str s starting at `from`.
+; Returns index, or -1 if not found.
+(program [] ((%s str) (%from i64) (%target i64)) -> (i64)
+  (%b (prim str_as_bytes %s))
+  (%n (prim bytes_len %b))
+  (%k0 (const i64 0))
+  (%k1 (const i64 1))
+  (%k-1 (const i64 -1))
+  ; find first index i in [from, n) where byte==target
+  ((%i)
+    (theta ((%li i64 %from))
+      (%lt (prim lt %li %n))
+      (%idx (select %lt %li %k0))
+      ((%hit %byte) (prim bytes_at %b %idx))
+      (%bb (select %lt %byte %k0))
+      (%hit_t (prim eq %bb %target))
+      (%not_hit (prim not %hit_t))
+      (%nexti (prim add %li %k1))
+      (%next_lt (prim lt %nexti %n))
+      (%cont (prim and %not_hit %next_lt))
+      (%oute (select %hit_t %li %nexti))
+      (results %cont %oute)))
+  ; if i < n and byte[i]==target -> i else -1
+  (%in_range (prim lt %i %n))
+  (%safe (select %in_range %i %k0))
+  ((%hh %hc) (prim bytes_at %b %safe))
+  (%match (prim eq %hc %target))
+  (%found (prim and %in_range %match))
+  (%res (select %found %i %k-1))
+  (results %res))

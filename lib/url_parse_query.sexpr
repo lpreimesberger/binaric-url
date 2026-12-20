@@ -1,0 +1,35 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Return the raw query component without leading '?'. Empty "" if absent.
+; Returns (bool ok, str query).
+(program [] ((%s str)) -> (bool str)
+  (%k0 (const i64 0))
+  (%k1 (const i64 1))
+  (%k63 (const i64 63))   ; ?
+  (%k35 (const i64 35))   ; #
+  (%empty (const str ""))
+  (%valid (call @url_validate %s))
+  (%result
+    (if %valid
+      (then
+        (%qpos (call @find_byte %s %k0 %k63))
+        (%q_ok (prim lt %k0 %qpos))
+        (%out
+          (if %q_ok
+            (then
+              (%qstart (prim add %qpos %k1))
+              (%fpos (call @find_byte %s %qstart %k35))
+              (%f_ok (prim lt %k0 %fpos))
+              (%b (prim str_as_bytes %s))
+              (%n (prim bytes_len %b))
+              (%end (select %f_ok %fpos %n))
+              (%qlen (prim sub %end %qstart))
+              ((%qok %q) (call @str_slice %s %qstart %qlen))
+              (results %q))
+            (else
+              (results %empty))))
+        (results %out))
+      (else
+        (results %empty))))
+  (results %valid %result))

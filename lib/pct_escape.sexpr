@@ -1,0 +1,29 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Encode one byte as '%XX' (uppercase hex). Returns 3 bytes.
+; Input: b i64 (0..255) -> bytes
+(program [] ((%b i64)) -> (bytes)
+  (%k37 (const i64 37))
+  (%k16 (const i64 16))
+  (%k48 (const i64 48))
+  (%k65 (const i64 65))
+  (%k10 (const i64 10))
+  ((%dok %hi) (prim div_u %b %k16))
+  ((%rok %lo) (prim rem_u %b %k16))
+  (%hi_lt10 (prim lt %hi %k10))
+  (%lo_lt10 (prim lt %lo %k10))
+  (%hi_d (prim add %hi %k48))
+  (%lo_d (prim add %lo %k48))
+  (%hi_s (prim sub %hi %k10))
+  (%lo_s (prim sub %lo %k10))
+  (%hi_a (prim add %hi_s %k65))
+  (%lo_a (prim add %lo_s %k65))
+  (%hi_c (select %hi_lt10 %hi_d %hi_a))
+  (%lo_c (select %lo_lt10 %lo_d %lo_a))
+  (%bs1 (prim bytes_of_u8 %k37))
+  (%bs2 (prim bytes_of_u8 %hi_c))
+  (%bs3 (prim bytes_of_u8 %lo_c))
+  (%j1 (prim bytes_concat %bs1 %bs2))
+  (%j2 (prim bytes_concat %j1 %bs3))
+  (results %j2))

@@ -1,0 +1,17 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; True if byte is ASCII alpha (A-Z or a-z). Used for scheme first char.
+(program [] ((%c i64)) -> (bool)
+  (%k64 (const i64 64))
+  (%k91 (const i64 91))
+  (%k96 (const i64 96))
+  (%k123 (const i64 123))
+  (%ua (prim lt %k64 %c))
+  (%ub (prim lt %c %k91))
+  (%u (prim and %ua %ub))
+  (%la (prim lt %k96 %c))
+  (%lb (prim lt %c %k123))
+  (%l (prim and %la %lb))
+  (%r (prim or %u %l))
+  (results %r))

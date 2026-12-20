@@ -1,0 +1,11 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Percent-encode a string for URL path/component (RFC 3986).
+; Space becomes %20; unreserved A-Za-z0-9-_.~ pass through.
+; Input: str -> str
+(program [] ((%s str)) -> (str)
+  (%noform (const bool false))
+  (%bs (call @encode_core %s %noform))
+  ((%ok %out) (prim str_from_bytes %bs))
+  (results %out))

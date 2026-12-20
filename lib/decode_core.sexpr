@@ -1,0 +1,87 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Core decoder. Returns (bool ok, bytes raw_utf8_output).
+; ok=false on malformed % escape or invalid UTF-8.
+; form=true: '+' becomes space (0x20); form=false: '+' stays literal.
+; Input: str, form bool -> (bool, bytes)
+(program [] ((%s str) (%form bool)) -> (bool bytes)
+  (%inb (prim str_as_bytes %s))
+  (%n (prim bytes_len %inb))
+  (%k0 (const i64 0))
+  (%k1 (const i64 1))
+  (%k2 (const i64 2))
+  (%k37 (const i64 37))
+  (%k43 (const i64 43))
+  (%k32 (const i64 32))
+  (%empty (const bytes #x""))
+  (%tru (const bool true))
+  ((%initok %buf0) (call @chunk_init))
+  ; loop state: i, used, acc, buf, ok
+  ((%i %used %acc %bin %ok)
+    (theta ((%li i64 %k0) (%lused i64 %k0) (%lacc bytes %empty) (%lbuf buf %buf0) (%lok bool %tru))
+      (%lt (prim lt %li %n))
+      (%idx (select %lt %li %k0))
+      ((%hit %b) (prim bytes_at %inb %idx))
+      (%bb (select %lt %b %k0))
+      ; Is this a percent escape?
+      (%is_pct (prim eq %bb %k37))
+      ; Read next two bytes (c2, c3) and decode via pct_decode
+      (%i1 (prim add %li %k1))
+      (%i2 (prim add %li %k2))
+      (%has1 (prim lt %i1 %n))
+      (%has2 (prim lt %i2 %n))
+      (%idx1 (select %has1 %i1 %k0))
+      (%idx2 (select %has2 %i2 %k0))
+      ((%h1 %c2) (prim bytes_at %inb %idx1))
+      ((%h2 %c3) (prim bytes_at %inb %idx2))
+      (%c2v (select %has1 %c2 %k0))
+      (%c3v (select %has2 %c3 %k0))
+      (%enough (prim and %has1 %has2))
+      (%pct_and_enough (prim and %is_pct %enough))
+      ; pct_decode returns (valid, byte); only meaningful when pct_and_enough
+      ((%dvalid %dbyte) (call @pct_decode %bb %c2v %c3v))
+      ; If is_pct and not enough -> malformed
+      (%not_enough (prim not %enough))
+      (%pct_bad_trunc (prim and %is_pct %not_enough))
+      (%not_dvalid (prim not %dvalid))
+      (%pct_but_bad (prim and %pct_and_enough %not_dvalid))
+      (%escape_ok (prim and %pct_and_enough %dvalid))
+      (%malformed (prim or %pct_bad_trunc %pct_but_bad))
+      (%not_malformed (prim not %malformed))
+      (%newok (prim and %lok %not_malformed))
+      ; determine the byte to emit and next index
+      ; + handling for form: '+' -> space when form && !is_pct
+      (%is_plus (prim eq %bb %k43))
+      (%plus_form (prim and %is_plus %form))
+      ; literal path: emit bb, advance 1
+      (%litb (select %plus_form %k32 %bb))
+      (%lit_bytes (prim bytes_of_u8 %litb))
+      (%esc_bytes (prim bytes_of_u8 %dbyte))
+      ; if pct escape (and enough), emit decoded byte and advance 3; else emit literal
+      (%emitdata (select %is_pct %esc_bytes %lit_bytes))
+      (%k3 (const i64 3))
+  (%adv_pct (prim add %li %k3))
+      (%adv_lit (prim add %li %k1))
+      (%advance (select %is_pct %adv_pct %adv_lit))
+      ; when malformed or pct_bad_trunc, we still must advance to avoid infinite loops:
+      ;   truncated '%' -> advance by 1; invalid hex -> advance by 3
+      (%adv_trunc (prim add %li %k1))
+      ; advance chosen: if pct and enough -> 3; if pct and !enough -> 1; else 1
+      (%adv_final (select %enough %adv_pct %adv_trunc))
+      (%nexti (select %is_pct %adv_final %adv_lit))
+      ; guard emit when malformed (keep ok=false; still emit literal '*' not needed) - just emit literal byte
+      (%safe_emit (select %malformed %lit_bytes %emitdata))
+      ; guard: only emit when the read position is actually in range (%lt). theta runs
+      ; at least once, so for empty input we must emit nothing.
+      (%emit_guarded (select %lt %safe_emit %empty))
+      ((%b1 %u1 %a1) (call @emit %lbuf %lused %lacc %emit_guarded))
+      ; continue while nexti < n AND ok still true? We must stop once invalid.
+      (%nextlt (prim lt %nexti %n))
+      (%cont (prim and %nextlt %newok))
+      (results %cont %nexti %u1 %a1 %b1 %newok)))
+  (%raw (call @flush_final %bin %used %acc))
+  ; Validate UTF-8 if ok still true
+  ((%utf_ok %str) (prim str_from_bytes %raw))
+  (%final_ok (prim and %ok %utf_ok))
+  (results %final_ok %raw))

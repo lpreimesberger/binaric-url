@@ -1,0 +1,7 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Test wrapper: url_parse_port -> returns the port i64.
+(program [] ((%s str)) -> (i64)
+  ((%ok %port) (call @url_parse_port %s))
+  (results %port))

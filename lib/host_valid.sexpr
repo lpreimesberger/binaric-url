@@ -1,0 +1,30 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Validate a host string: non-empty hostname/IPv4, or bracketed [IPv6].
+; Bracketed: must start '[', first ']' must be the last char, non-empty content.
+; Returns bool.
+(program [] ((%h str)) -> (bool)
+  (%b (prim str_as_bytes %h))
+  (%n (prim bytes_len %b))
+  (%k0 (const i64 0))
+  (%k1 (const i64 1))
+  (%k2 (const i64 2))
+  (%k91 (const i64 91))   ; [
+  (%k93 (const i64 93))   ; ]
+  (%nonempty (prim lt %k0 %n))
+  ((%h0 %c0) (prim bytes_at %b %k0))
+  (%starts_bracket (prim eq %c0 %k91))
+  ; find first ']'
+  (%close (call @find_byte %h %k0 %k93))
+  (%lastidx (prim sub %n %k1))
+  (%close_is_last (prim eq %close %lastidx))
+  ; bracket content non-empty: close > 1 (i.e. there is at least one char after '[')
+  (%content_ok (prim lt %k1 %close))
+  (%ccl (prim and %close_is_last %content_ok))
+  (%bracket_ok (prim and %starts_bracket %ccl))
+  ; non-bracketed plain host: nonempty, does not contain '[' at start
+  (%not_start (prim not %starts_bracket))
+  (%plain_ok (prim and %not_start %nonempty))
+  (%r (prim or %bracket_ok %plain_ok))
+  (results %r))

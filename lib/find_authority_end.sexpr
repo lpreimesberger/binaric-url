@@ -1,0 +1,36 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Given index `start` (just after "://"), scan authority until '/', '?', '#', or end.
+; Returns i64 authority_end (exclusive). If no delimiter, returns len(s).
+(program [] ((%s str) (%start i64)) -> (i64)
+  (%b (prim str_as_bytes %s))
+  (%n (prim bytes_len %b))
+  (%k0 (const i64 0))
+  (%k1 (const i64 1))
+  (%k47 (const i64 47))
+  (%k63 (const i64 63))
+  (%k35 (const i64 35))
+  ; find first index >= start that is a delimiter; if none, result = n
+  ((%i)
+    (theta ((%li i64 %start))
+      (%lt (prim lt %li %n))
+      (%idx (select %lt %li %k0))
+      ((%hit %byte) (prim bytes_at %b %idx))
+      (%bb (select %lt %byte %k0))
+      (%is_sl (prim eq %bb %k47))
+      (%is_q (prim eq %bb %k63))
+      (%is_f (prim eq %bb %k35))
+      (%qf (prim or %is_q %is_f))
+      (%is_delim (prim or %is_sl %qf))
+      (%not_delim (prim not %is_delim))
+      (%nexti (prim add %li %k1))
+      (%next_lt (prim lt %nexti %n))
+      (%cont (prim and %not_delim %next_lt))
+      ; if delim -> stop with li (delimiter index). if ran off -> we want n.
+      (%oute (select %is_delim %li %nexti))
+      (results %cont %oute)))
+  ; after loop: if i==n or delim found, i is correct. If i is last non-delim..., 
+  ; We must detect when loop ended because nexti reached n (cont false due to next_lt).
+  ; In that case oute = nexti = n. Good. But if loop ended because li>=n (never entered), i=start.
+  (results %i))

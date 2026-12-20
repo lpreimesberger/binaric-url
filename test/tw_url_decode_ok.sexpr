@@ -1,0 +1,7 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Test wrapper: url_decode -> returns ok bool.
+(program [] ((%s str)) -> (bool)
+  ((%ok %dec) (call @url_decode %s))
+  (results %ok))

@@ -1,0 +1,9 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Test wrapper: url_parse_scheme -> returns the str value (results[0]).
+(program [] ((%s str)) -> (str)
+  (%empty (const str ""))
+  ((%ok %v) (call @url_parse_scheme %s))
+  (%out (select %ok %v %empty))
+  (results %out))

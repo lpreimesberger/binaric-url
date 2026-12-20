@@ -1,0 +1,1134 @@
+{
+  "schema_version": 1,
+  "name": "binaric-url",
+  "license": "MIT",
+  "copyright": [
+    "Copyright (c) 2026 Creative Artistic Technology Camp"
+  ],
+  "store": ".binaric",
+  "roots": {
+    "url_encode": "url_encode",
+    "url_encode_form": "url_encode_form",
+    "url_decode": "url_decode",
+    "url_decode_form": "url_decode_form",
+    "url_validate": "url_validate",
+    "url_parse_scheme": "url_parse_scheme",
+    "url_parse_host": "url_parse_host",
+    "url_parse_port": "url_parse_port",
+    "url_parse_path": "url_parse_path",
+    "url_parse_query": "url_parse_query",
+    "url_parse_fragment": "url_parse_fragment",
+    "query_get": "query_get",
+    "query_append": "query_append"
+  },
+  "targets": {
+    "binaric-url": {
+      "kind": "bundle",
+      "roots": [
+        "*"
+      ],
+      "out": "dist/binaric-url.bnr"
+    }
+  },
+  "tests": [
+    {
+      "name": "enc_unreserved",
+      "root": "url_encode",
+      "args": [
+        "AZaz09-_.~"
+      ],
+      "expect_str": "AZaz09-_.~"
+    },
+    {
+      "name": "enc_space",
+      "root": "url_encode",
+      "args": [
+        "a b"
+      ],
+      "expect_str": "a%20b"
+    },
+    {
+      "name": "enc_percent",
+      "root": "url_encode",
+      "args": [
+        "100%"
+      ],
+      "expect_str": "100%25"
+    },
+    {
+      "name": "enc_plus_stays",
+      "root": "url_encode",
+      "args": [
+        "a+b"
+      ],
+      "expect_str": "a%2Bb"
+    },
+    {
+      "name": "enc_slash",
+      "root": "url_encode",
+      "args": [
+        "/path"
+      ],
+      "expect_str": "%2Fpath"
+    },
+    {
+      "name": "enc_utf8_eacute",
+      "root": "url_encode",
+      "args": [
+        "caf\u00e9"
+      ],
+      "expect_str": "caf%C3%A9"
+    },
+    {
+      "name": "enc_emoji",
+      "root": "url_encode",
+      "args": [
+        "\ud83d\ude00"
+      ],
+      "expect_str": "%F0%9F%98%80"
+    },
+    {
+      "name": "enc_empty",
+      "root": "url_encode",
+      "args": [
+        ""
+      ],
+      "expect_str": ""
+    },
+    {
+      "name": "enc_query_chars",
+      "root": "url_encode",
+      "args": [
+        "a=b&c=d"
+      ],
+      "expect_str": "a%3Db%26c%3Dd"
+    },
+    {
+      "name": "encf_space",
+      "root": "url_encode_form",
+      "args": [
+        "hello world"
+      ],
+      "expect_str": "hello+world"
+    },
+    {
+      "name": "encf_plus",
+      "root": "url_encode_form",
+      "args": [
+        "a+b"
+      ],
+      "expect_str": "a%2Bb"
+    },
+    {
+      "name": "encf_unres",
+      "root": "url_encode_form",
+      "args": [
+        "A-_.~"
+      ],
+      "expect_str": "A-_.~"
+    },
+    {
+      "name": "encf_utf8",
+      "root": "url_encode_form",
+      "args": [
+        "na\u00efve"
+      ],
+      "expect_str": "na%C3%AFve"
+    },
+    {
+      "name": "encf_empty",
+      "root": "url_encode_form",
+      "args": [
+        ""
+      ],
+      "expect_str": ""
+    },
+    {
+      "name": "dec_basic",
+      "root": "tw_url_decode",
+      "args": [
+        "hello%20world"
+      ],
+      "expect_str": "hello world"
+    },
+    {
+      "name": "dec_lowerhex",
+      "root": "tw_url_decode",
+      "args": [
+        "%2f"
+      ],
+      "expect_str": "/"
+    },
+    {
+      "name": "dec_mixedhex",
+      "root": "tw_url_decode",
+      "args": [
+        "%c3%a9"
+      ],
+      "expect_str": "\u00e9"
+    },
+    {
+      "name": "dec_upperhex",
+      "root": "tw_url_decode",
+      "args": [
+        "%C3%A9"
+      ],
+      "expect_str": "\u00e9"
+    },
+    {
+      "name": "dec_plus_literal",
+      "root": "tw_url_decode",
+      "args": [
+        "a+b"
+      ],
+      "expect_str": "a+b"
+    },
+    {
+      "name": "dec_utf8_emoji",
+      "root": "tw_url_decode",
+      "args": [
+        "%F0%9F%98%80"
+      ],
+      "expect_str": "\ud83d\ude00"
+    },
+    {
+      "name": "dec_ok_basic",
+      "root": "tw_url_decode_ok",
+      "args": [
+        "hello%20world"
+      ],
+      "expect_bool": true
+    },
+    {
+      "name": "dec_empty",
+      "root": "tw_url_decode",
+      "args": [
+        ""
+      ],
+      "expect_str": ""
+    },
+    {
+      "name": "dec_bad_trunc1",
+      "root": "tw_url_decode_ok",
+      "args": [
+        "abc%"
+      ],
+      "expect_bool": false
+    },
+    {
+      "name": "dec_bad_trunc2",
+      "root": "tw_url_decode_ok",
+      "args": [
+        "abc%2"
+      ],
+      "expect_bool": false
+    },
+    {
+      "name": "dec_bad_hex",
+      "root": "tw_url_decode_ok",
+      "args": [
+        "abc%ZZ"
+      ],
+      "expect_bool": false
+    },
+    {
+      "name": "dec_bad_hex2",
+      "root": "tw_url_decode_ok",
+      "args": [
+        "abc%2G"
+      ],
+      "expect_bool": false
+    },
+    {
+      "name": "dec_bad_utf8",
+      "root": "tw_url_decode_ok",
+      "args": [
+        "%FF"
+      ],
+      "expect_bool": false
+    },
+    {
+      "name": "dec_bad_utf8b",
+      "root": "tw_url_decode_ok",
+      "args": [
+        "%80"
+      ],
+      "expect_bool": false
+    },
+    {
+      "name": "dec_bad_result_empty",
+      "root": "tw_url_decode",
+      "args": [
+        "abc%ZZ"
+      ],
+      "expect_str": ""
+    },
+    {
+      "name": "dec_only_percent",
+      "root": "tw_url_decode_ok",
+      "args": [
+        "%"
+      ],
+      "expect_bool": false
+    },
+    {
+      "name": "dec_percent_at_end",
+      "root": "tw_url_decode_ok",
+      "args": [
+        "ab%4"
+      ],
+      "expect_bool": false
+    },
+    {
+      "name": "decf_plus_space",
+      "root": "tw_url_decode_form",
+      "args": [
+        "hello+world"
+      ],
+      "expect_str": "hello world"
+    },
+    {
+      "name": "decf_pct",
+      "root": "tw_url_decode_form",
+      "args": [
+        "a%20b"
+      ],
+      "expect_str": "a b"
+    },
+    {
+      "name": "decf_mixed",
+      "root": "tw_url_decode_form",
+      "args": [
+        "a+b%20c"
+      ],
+      "expect_str": "a b c"
+    },
+    {
+      "name": "decf_bad_hex",
+      "root": "tw_url_decode_form_ok",
+      "args": [
+        "%GG"
+      ],
+      "expect_bool": false
+    },
+    {
+      "name": "decf_bad_utf8",
+      "root": "tw_url_decode_form_ok",
+      "args": [
+        "%FF"
+      ],
+      "expect_bool": false
+    },
+    {
+      "name": "decf_ok",
+      "root": "tw_url_decode_form_ok",
+      "args": [
+        "a+b"
+      ],
+      "expect_bool": true
+    },
+    {
+      "name": "decf_empty",
+      "root": "tw_url_decode_form",
+      "args": [
+        ""
+      ],
+      "expect_str": ""
+    },
+    {
+      "name": "val_http",
+      "root": "url_validate",
+      "args": [
+        "http://example.com"
+      ],
+      "expect_bool": true
+    },
+    {
+      "name": "val_https",
+      "root": "url_validate",
+      "args": [
+        "https://example.com"
+      ],
+      "expect_bool": true
+    },
+    {
+      "name": "val_ws",
+      "root": "url_validate",
+      "args": [
+        "ws://example.com"
+      ],
+      "expect_bool": true
+    },
+    {
+      "name": "val_custom",
+      "root": "url_validate",
+      "args": [
+        "my+scheme://host"
+      ],
+      "expect_bool": true
+    },
+    {
+      "name": "val_upper_scheme",
+      "root": "url_validate",
+      "args": [
+        "HTTPS://example.com"
+      ],
+      "expect_bool": true
+    },
+    {
+      "name": "val_userpass",
+      "root": "url_validate",
+      "args": [
+        "http://user:pass@host:8080"
+      ],
+      "expect_bool": true
+    },
+    {
+      "name": "val_ipv6_port",
+      "root": "url_validate",
+      "args": [
+        "http://[::1]:8443"
+      ],
+      "expect_bool": true
+    },
+    {
+      "name": "val_ipv6",
+      "root": "url_validate",
+      "args": [
+        "http://[2001:db8::1]"
+      ],
+      "expect_bool": true
+    },
+    {
+      "name": "val_with_path",
+      "root": "url_validate",
+      "args": [
+        "http://example.com/path"
+      ],
+      "expect_bool": true
+    },
+    {
+      "name": "val_with_query",
+      "root": "url_validate",
+      "args": [
+        "http://example.com?q=1"
+      ],
+      "expect_bool": true
+    },
+    {
+      "name": "val_with_frag",
+      "root": "url_validate",
+      "args": [
+        "http://example.com#top"
+      ],
+      "expect_bool": true
+    },
+    {
+      "name": "val_redirect",
+      "root": "url_validate",
+      "args": [
+        "http://example.com?a=1#f"
+      ],
+      "expect_bool": true
+    },
+    {
+      "name": "val_port_65535",
+      "root": "url_validate",
+      "args": [
+        "http://example.com:65535"
+      ],
+      "expect_bool": true
+    },
+    {
+      "name": "val_bad_port0",
+      "root": "url_validate",
+      "args": [
+        "http://example.com:0"
+      ],
+      "expect_bool": false
+    },
+    {
+      "name": "val_bad_port65536",
+      "root": "url_validate",
+      "args": [
+        "http://example.com:65536"
+      ],
+      "expect_bool": false
+    },
+    {
+      "name": "val_bad_portabc",
+      "root": "url_validate",
+      "args": [
+        "http://example.com:abc"
+      ],
+      "expect_bool": false
+    },
+    {
+      "name": "val_bad_portempty",
+      "root": "url_validate",
+      "args": [
+        "http://example.com:"
+      ],
+      "expect_bool": false
+    },
+    {
+      "name": "val_missing_host",
+      "root": "url_validate",
+      "args": [
+        "https:///foo"
+      ],
+      "expect_bool": false
+    },
+    {
+      "name": "val_no_scheme",
+      "root": "url_validate",
+      "args": [
+        "example.com"
+      ],
+      "expect_bool": false
+    },
+    {
+      "name": "val_no_separator",
+      "root": "url_validate",
+      "args": [
+        "http:example.com"
+      ],
+      "expect_bool": false
+    },
+    {
+      "name": "val_empty_host",
+      "root": "url_validate",
+      "args": [
+        "http://"
+      ],
+      "expect_bool": false
+    },
+    {
+      "name": "val_space",
+      "root": "url_validate",
+      "args": [
+        "http://exa mple.com"
+      ],
+      "expect_bool": false
+    },
+    {
+      "name": "val_ctl_tab",
+      "root": "url_validate",
+      "args": [
+        "http://example.com/\tx"
+      ],
+      "expect_bool": false
+    },
+    {
+      "name": "val_ctl_nl",
+      "root": "url_validate",
+      "args": [
+        "http://example.com/x\ny"
+      ],
+      "expect_bool": false
+    },
+    {
+      "name": "val_ctl_del",
+      "root": "url_validate",
+      "args": [
+        "http://example.com/x\u007fy"
+      ],
+      "expect_bool": false
+    },
+    {
+      "name": "val_empty_brackets",
+      "root": "url_validate",
+      "args": [
+        "http://[]"
+      ],
+      "expect_bool": false
+    },
+    {
+      "name": "val_bad_scheme_digit",
+      "root": "url_validate",
+      "args": [
+        "1http://example.com"
+      ],
+      "expect_bool": false
+    },
+    {
+      "name": "val_uppercase_scheme",
+      "root": "url_validate",
+      "args": [
+        "FTP://host"
+      ],
+      "expect_bool": true
+    },
+    {
+      "name": "pscheme_https",
+      "root": "tw_url_parse_scheme",
+      "args": [
+        "https://x"
+      ],
+      "expect_str": "https"
+    },
+    {
+      "name": "pscheme_upper",
+      "root": "tw_url_parse_scheme",
+      "args": [
+        "HTTPS://x"
+      ],
+      "expect_str": "https"
+    },
+    {
+      "name": "pscheme_mixed",
+      "root": "tw_url_parse_scheme",
+      "args": [
+        "HtTp://x"
+      ],
+      "expect_str": "http"
+    },
+    {
+      "name": "pscheme_custom",
+      "root": "tw_url_parse_scheme",
+      "args": [
+        "my+scheme-2://x"
+      ],
+      "expect_str": "my+scheme-2"
+    },
+    {
+      "name": "pscheme_invalid",
+      "root": "tw_url_parse_scheme_ok",
+      "args": [
+        "1bad://x"
+      ],
+      "expect_bool": false
+    },
+    {
+      "name": "pscheme_invalid_empty",
+      "root": "tw_url_parse_scheme_ok",
+      "args": [
+        ""
+      ],
+      "expect_bool": false
+    },
+    {
+      "name": "pscheme_false_val",
+      "root": "tw_url_parse_scheme",
+      "args": [
+        "1bad://x"
+      ],
+      "expect_str": ""
+    },
+    {
+      "name": "phost_plain",
+      "root": "tw_url_parse_host",
+      "args": [
+        "https://example.com"
+      ],
+      "expect_str": "example.com"
+    },
+    {
+      "name": "phost_lower",
+      "root": "tw_url_parse_host",
+      "args": [
+        "https://EXAMPLE.COM"
+      ],
+      "expect_str": "example.com"
+    },
+    {
+      "name": "phost_port",
+      "root": "tw_url_parse_host",
+      "args": [
+        "https://example.com:8080"
+      ],
+      "expect_str": "example.com"
+    },
+    {
+      "name": "phost_userinf",
+      "root": "tw_url_parse_host",
+      "args": [
+        "https://user:pass@host"
+      ],
+      "expect_str": "host"
+    },
+    {
+      "name": "phost_ipv6",
+      "root": "tw_url_parse_host",
+      "args": [
+        "https://[::1]:8443"
+      ],
+      "expect_str": "[::1]"
+    },
+    {
+      "name": "phost_ipv6b",
+      "root": "tw_url_parse_host",
+      "args": [
+        "https://[2001:DB8::1]"
+      ],
+      "expect_str": "[2001:db8::1]"
+    },
+    {
+      "name": "phost_invalid",
+      "root": "tw_url_parse_host_ok",
+      "args": [
+        "garbage"
+      ],
+      "expect_bool": false
+    },
+    {
+      "name": "phost_ipv4",
+      "root": "tw_url_parse_host",
+      "args": [
+        "http://192.168.1.1:80"
+      ],
+      "expect_str": "192.168.1.1"
+    },
+    {
+      "name": "pport_http_default",
+      "root": "tw_url_parse_port",
+      "args": [
+        "http://example.com"
+      ],
+      "expect_i64": 80
+    },
+    {
+      "name": "pport_https_default",
+      "root": "tw_url_parse_port",
+      "args": [
+        "https://example.com"
+      ],
+      "expect_i64": 443
+    },
+    {
+      "name": "pport_ws_default",
+      "root": "tw_url_parse_port",
+      "args": [
+        "ws://example.com"
+      ],
+      "expect_i64": 0
+    },
+    {
+      "name": "pport_custom_default",
+      "root": "tw_url_parse_port",
+      "args": [
+        "foo://example.com"
+      ],
+      "expect_i64": 0
+    },
+    {
+      "name": "pport_explicit",
+      "root": "tw_url_parse_port",
+      "args": [
+        "https://example.com:8080"
+      ],
+      "expect_i64": 8080
+    },
+    {
+      "name": "pport_explicit_http",
+      "root": "tw_url_parse_port",
+      "args": [
+        "http://example.com:8000"
+      ],
+      "expect_i64": 8000
+    },
+    {
+      "name": "pport_upper_https",
+      "root": "tw_url_parse_port",
+      "args": [
+        "HTTPS://example.com"
+      ],
+      "expect_i64": 443
+    },
+    {
+      "name": "pport_invalid",
+      "root": "tw_url_parse_port_ok",
+      "args": [
+        "http://example.com:0"
+      ],
+      "expect_bool": false
+    },
+    {
+      "name": "pport_invalid_big",
+      "root": "tw_url_parse_port_ok",
+      "args": [
+        "http://example.com:65536"
+      ],
+      "expect_bool": false
+    },
+    {
+      "name": "pport_invalid_abc",
+      "root": "tw_url_parse_port_ok",
+      "args": [
+        "http://example.com:abc"
+      ],
+      "expect_bool": false
+    },
+    {
+      "name": "pport_invalid_badurl",
+      "root": "tw_url_parse_port_ok",
+      "args": [
+        "garbage"
+      ],
+      "expect_bool": false
+    },
+    {
+      "name": "pport_zero_on_invalid",
+      "root": "tw_url_parse_port",
+      "args": [
+        "garbage"
+      ],
+      "expect_i64": 0
+    },
+    {
+      "name": "pport_ipv6",
+      "root": "tw_url_parse_port",
+      "args": [
+        "http://[::1]:8443"
+      ],
+      "expect_i64": 8443
+    },
+    {
+      "name": "ppath_verbatim",
+      "root": "tw_url_parse_path",
+      "args": [
+        "https://example.com/api/v1"
+      ],
+      "expect_str": "/api/v1"
+    },
+    {
+      "name": "ppath_slash",
+      "root": "tw_url_parse_path",
+      "args": [
+        "https://example.com/"
+      ],
+      "expect_str": "/"
+    },
+    {
+      "name": "ppath_absent",
+      "root": "tw_url_parse_path",
+      "args": [
+        "https://example.com"
+      ],
+      "expect_str": ""
+    },
+    {
+      "name": "ppath_stop_query",
+      "root": "tw_url_parse_path",
+      "args": [
+        "https://example.com/api?q=1"
+      ],
+      "expect_str": "/api"
+    },
+    {
+      "name": "ppath_stop_frag",
+      "root": "tw_url_parse_path",
+      "args": [
+        "https://example.com/api#f"
+      ],
+      "expect_str": "/api"
+    },
+    {
+      "name": "ppath_invalid",
+      "root": "tw_url_parse_path_ok",
+      "args": [
+        "garbage"
+      ],
+      "expect_bool": false
+    },
+    {
+      "name": "ppath_encoded",
+      "root": "tw_url_parse_path",
+      "args": [
+        "https://example.com/a%20b"
+      ],
+      "expect_str": "/a%20b"
+    },
+    {
+      "name": "pquery_basic",
+      "root": "tw_url_parse_query",
+      "args": [
+        "https://example.com?a=1&b=2"
+      ],
+      "expect_str": "a=1&b=2"
+    },
+    {
+      "name": "pquery_absent",
+      "root": "tw_url_parse_query",
+      "args": [
+        "https://example.com"
+      ],
+      "expect_str": ""
+    },
+    {
+      "name": "pquery_stop_frag",
+      "root": "tw_url_parse_query",
+      "args": [
+        "https://example.com?x=1#frag"
+      ],
+      "expect_str": "x=1"
+    },
+    {
+      "name": "pquery_empty_qmark",
+      "root": "tw_url_parse_query",
+      "args": [
+        "https://example.com?"
+      ],
+      "expect_str": ""
+    },
+    {
+      "name": "pquery_invalid",
+      "root": "tw_url_parse_query_ok",
+      "args": [
+        "nope"
+      ],
+      "expect_bool": false
+    },
+    {
+      "name": "pquery_with_path",
+      "root": "tw_url_parse_query",
+      "args": [
+        "https://example.com/p?a=1"
+      ],
+      "expect_str": "a=1"
+    },
+    {
+      "name": "pfrag_basic",
+      "root": "tw_url_parse_fragment",
+      "args": [
+        "https://example.com#top"
+      ],
+      "expect_str": "top"
+    },
+    {
+      "name": "pfrag_absent",
+      "root": "tw_url_parse_fragment",
+      "args": [
+        "https://example.com"
+      ],
+      "expect_str": ""
+    },
+    {
+      "name": "pfrag_with_query",
+      "root": "tw_url_parse_fragment",
+      "args": [
+        "https://example.com?x=1#frag"
+      ],
+      "expect_str": "frag"
+    },
+    {
+      "name": "pfrag_empty",
+      "root": "tw_url_parse_fragment",
+      "args": [
+        "https://example.com#"
+      ],
+      "expect_str": ""
+    },
+    {
+      "name": "pfrag_invalid",
+      "root": "tw_url_parse_fragment_ok",
+      "args": [
+        "nope"
+      ],
+      "expect_bool": false
+    },
+    {
+      "name": "qget_basic",
+      "root": "tw_query_get",
+      "args": [
+        "a=1&b=2",
+        "b"
+      ],
+      "expect_str": "2"
+    },
+    {
+      "name": "qget_first",
+      "root": "tw_query_get",
+      "args": [
+        "a=1&a=2",
+        "a"
+      ],
+      "expect_str": "1"
+    },
+    {
+      "name": "qget_flag_empty",
+      "root": "tw_query_get",
+      "args": [
+        "flag&a=1",
+        "flag"
+      ],
+      "expect_str": ""
+    },
+    {
+      "name": "qget_flag_found",
+      "root": "tw_query_get_found",
+      "args": [
+        "flag&a=1",
+        "flag"
+      ],
+      "expect_bool": true
+    },
+    {
+      "name": "qget_skip_empty_seg",
+      "root": "tw_query_get",
+      "args": [
+        "a=1&&b=2",
+        "b"
+      ],
+      "expect_str": "2"
+    },
+    {
+      "name": "qget_lead_qmark",
+      "root": "tw_query_get",
+      "args": [
+        "?a=1",
+        "a"
+      ],
+      "expect_str": "1"
+    },
+    {
+      "name": "qget_encoded_key",
+      "root": "tw_query_get",
+      "args": [
+        "%61=1",
+        "a"
+      ],
+      "expect_str": "1"
+    },
+    {
+      "name": "qget_encoded_val",
+      "root": "tw_query_get",
+      "args": [
+        "a=hello%20world",
+        "a"
+      ],
+      "expect_str": "hello world"
+    },
+    {
+      "name": "qget_plus_val",
+      "root": "tw_query_get",
+      "args": [
+        "a=hello+world",
+        "a"
+      ],
+      "expect_str": "hello world"
+    },
+    {
+      "name": "qget_missing",
+      "root": "tw_query_get_found",
+      "args": [
+        "a=1&b=2",
+        "c"
+      ],
+      "expect_bool": false
+    },
+    {
+      "name": "qget_missing_val",
+      "root": "tw_query_get",
+      "args": [
+        "a=1&b=2",
+        "c"
+      ],
+      "expect_str": ""
+    },
+    {
+      "name": "qget_bad_enc",
+      "root": "tw_query_get_found",
+      "args": [
+        "a=%ZZ",
+        "a"
+      ],
+      "expect_bool": false
+    },
+    {
+      "name": "qget_bad_utf8",
+      "root": "tw_query_get_found",
+      "args": [
+        "a=%FF",
+        "a"
+      ],
+      "expect_bool": false
+    },
+    {
+      "name": "qget_value_with_eq",
+      "root": "tw_query_get",
+      "args": [
+        "a=x=y",
+        "a"
+      ],
+      "expect_str": "x=y"
+    },
+    {
+      "name": "qget_empty_query",
+      "root": "tw_query_get_found",
+      "args": [
+        "",
+        "a"
+      ],
+      "expect_bool": false
+    },
+    {
+      "name": "qget_key_no_value",
+      "root": "tw_query_get",
+      "args": [
+        "k",
+        "k"
+      ],
+      "expect_str": ""
+    },
+    {
+      "name": "qapp_empty",
+      "root": "query_append",
+      "args": [
+        "",
+        "a",
+        "b"
+      ],
+      "expect_str": "a=b"
+    },
+    {
+      "name": "qapp_qmark",
+      "root": "query_append",
+      "args": [
+        "?",
+        "a",
+        "b"
+      ],
+      "expect_str": "a=b"
+    },
+    {
+      "name": "qapp_existing",
+      "root": "query_append",
+      "args": [
+        "x=1",
+        "a",
+        "b"
+      ],
+      "expect_str": "x=1&a=b"
+    },
+    {
+      "name": "qapp_space",
+      "root": "query_append",
+      "args": [
+        "",
+        "hello world",
+        "a b"
+      ],
+      "expect_str": "hello+world=a+b"
+    },
+    {
+      "name": "qapp_plus",
+      "root": "query_append",
+      "args": [
+        "",
+        "a+b",
+        "c"
+      ],
+      "expect_str": "a%2Bb=c"
+    },
+    {
+      "name": "qapp_roundtrip",
+      "root": "tw_query_get",
+      "args": [
+        "a=1",
+        "a"
+      ],
+      "expect_str": "1"
+    }
+  ]
+}

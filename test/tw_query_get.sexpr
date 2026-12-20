@@ -1,0 +1,9 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Test wrapper: query_get -> returns the value str (results[0]).
+(program [] ((%q str) (%k str)) -> (str)
+  (%empty (const str ""))
+  ((%found %v) (call @query_get %q %k))
+  (%out (select %found %v %empty))
+  (results %out))

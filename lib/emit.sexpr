@@ -1,0 +1,27 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Append data (bytes) into a chunk buffer, flushing if it doesn't fit.
+; Input: buf, used i64, acc bytes, data bytes ; data must be <= 16384 bytes.
+; Output: (buf, used i64, acc bytes)
+(program [] ((%bin buf) (%used i64) (%acc bytes) (%data bytes)) -> (buf i64 bytes)
+  (%dlen (prim bytes_len %data))
+  (%cap (const i64 16384))
+  (%k0 (const i64 0))
+  (%need (prim add %used %dlen))
+  (%fits (prim lt %need %cap))
+  ((%rb %ru %ra)
+    (if %fits
+      (then
+        ((%b1 %wok) (prim buf_write %bin %used %data))
+        (%u1 (prim add %used %dlen))
+        (results %b1 %u1 %acc))
+      (else
+        (%frz (prim buf_freeze %bin))
+        ((%sok %slice) (prim bytes_slice %frz %k0 %used))
+        (%acc2 (prim bytes_concat %acc %slice))
+        ((%okn %bnew) (prim buf_new %cap %k0))
+        ((%b2 %wok2) (prim buf_write %bnew %k0 %data))
+        (%u2 (prim add %k0 %dlen))
+        (results %b2 %u2 %acc2))))
+  (results %rb %ru %ra))

@@ -1,0 +1,30 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Scan a str for any byte < 0x20 or == 0x7f. Returns bool true if bad byte found.
+(program [] ((%s str)) -> (bool)
+  (%b (prim str_as_bytes %s))
+  (%n (prim bytes_len %b))
+  (%k0 (const i64 0))
+  (%k1 (const i64 1))
+  (%k32 (const i64 32))
+  (%k33 (const i64 33))
+  (%k127 (const i64 127))
+  (%false (const bool false))
+  ; state: i, found; continue while i < n and not found
+  ((%i %found)
+    (theta ((%li i64 %k0) (%lfound bool %false))
+      (%lt (prim lt %li %n))
+      (%idx (select %lt %li %k0))
+      ((%hit %byte) (prim bytes_at %b %idx))
+      (%bb (select %lt %byte %k0))
+      (%is_ctl (prim lt %bb %k33))
+      (%is_del (prim eq %bb %k127))
+      (%is_bad (prim or %is_ctl %is_del))
+      (%newfound (prim or %lfound %is_bad))
+      (%nexti (prim add %li %k1))
+      (%still_lt (prim lt %nexti %n))
+      (%not_found (prim not %newfound))
+      (%cont (prim and %still_lt %not_found))
+      (results %cont %nexti %newfound)))
+  (results %found))

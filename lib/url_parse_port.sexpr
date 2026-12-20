@@ -1,0 +1,44 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Parse the port. If explicit, return validated port; if omitted, default per scheme
+; (http=80, https=443, else 0). Returns (bool ok, i64 port). ok=false for invalid URL.
+(program [] ((%s str)) -> (bool i64)
+  (%k0 (const i64 0))
+  (%k3 (const i64 3))
+  (%k80 (const i64 80))
+  (%k443 (const i64 443))
+  (%http (const str "http"))
+  (%https (const str "https"))
+  (%valid (call @url_validate %s))
+  ((%ok %port)
+    (if %valid
+      (then
+        ((%sch_ok %colon) (call @find_scheme_colon %s))
+        (%auth_start (prim add %colon %k3))
+        (%auth_end (call @find_authority_end %s %auth_start))
+        (%auth_len (prim sub %auth_end %auth_start))
+        ((%aok %auth) (call @str_slice %s %auth_start %auth_len))
+        ((%paok %host_start %host_end %port_start %port_end) (call @parse_authority %auth))
+        (%has_port (prim lt %k0 %port_start))
+        ((%pres_pok %pres_val)
+          (if %has_port
+            (then
+              (%plen (prim sub %port_end %port_start))
+              ((%pok1 %port) (call @str_slice %auth %port_start %plen))
+              ((%pok2 %portval) (call @port_valid %port))
+              (results %pok2 %portval))
+            (else
+              ; default by scheme
+              ((%sok %sch) (call @url_parse_scheme %s))
+              (%is_http (prim str_eq %sch %http))
+              (%is_https (prim str_eq %sch %https))
+              (%http_val (select %is_http %k80 %k0))
+              (%def (select %is_https %k443 %http_val))
+              (%t (const bool true))
+              (results %t %def))))
+        (results %pres_pok %pres_val))
+      (else
+        (%f (const bool false))
+        (results %f %k0))))
+  (results %ok %port))

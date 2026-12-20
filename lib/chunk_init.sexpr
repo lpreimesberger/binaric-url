@@ -1,0 +1,9 @@
+; Copyright (c) 2026 Creative Artistic Technology Camp
+; SPDX-License-Identifier: MIT
+
+; Allocate an empty chunk buffer of capacity 16384. Returns (ok, buf).
+(program [] () -> (bool buf)
+  (%k0 (const i64 0))
+  (%cap (const i64 16384))
+  ((%ok %b) (prim buf_new %cap %k0))
+  (results %ok %b))
