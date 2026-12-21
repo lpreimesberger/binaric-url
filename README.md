@@ -50,6 +50,24 @@ binaric-url/
 └── dist/              # built bundle (gitignored)
 ```
 
+## Published package
+
+The library ships as one signed package in the catalog published at
+<https://lpreimesberger.github.io/binaric-url>. Trust keys are committed in
+[`keys/`](keys/).
+
+| package | effects | bundle id |
+| --- | --- | --- |
+| `binaric-url` | none (pure) | `303563cedc9d97ed0f46dd92a52a968bd0fe6dfc116ebe017d4275df49297db4` |
+
+Record `seq` 1, license `MIT`, author fingerprint
+`d330227ca04ca3303d74d0ba31b67f207725f0b8c671b6077db85fb6a218e023`.
+
+```sh
+binaric pkg search --index https://lpreimesberger.github.io/binaric-url \
+  --trust keys/catalog.bpub.json
+```
+
 ## Build & test
 
 Run from the repo root (requires the `binaric` CLI on `PATH`):
